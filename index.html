@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe Kustom Ultimate</title>
+    
+    <style>
+        /* --- Variabel Global dan Tema --- */
+        :root {
+            --board-size: 3; 
+            --cell-size: 100px; 
+            --player-x-color: #007bff; 
+            --player-o-color: #dc3545; 
+            --player-t-color: #ffc107; 
+            --player-z-color: #20c997; 
+            --current-player-color: #6c757d; 
+            --bg-dark: #1e1e2f; 
+            --bg-light: #2c2c3e; 
+            --text-light: #f0f0f0;
+            --primary-accent: #6f42c1; 
+        }
+
+        body {
+            font-family: 'Verdana', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
+            background-color: var(--bg-dark); 
+            color: var(--text-light);
+            min-height: 100vh;
+        }
+
+        h1 {
+            color: var(--primary-accent);
+            text-shadow: 0 0 5px rgba(111, 66, 193, 0.5);
+            margin-bottom: 5px;
+            font-size: 26px;
+        }
+        
+        /* --- Settings & Game Container --- */
+        #settings, #game-container {
+            background-color: var(--bg-light);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            width: 95%; 
+            max-width: 600px; 
+            margin-bottom: 20px;
+        }
+
+        /* PERUBAHAN UTAMA DI SINI: Membuat elemen di Settings menjadi kolom */
+        #settings {
+            display: flex;
+            flex-direction: column; /* Semua konten di dalam settings menumpuk ke bawah */
+            align-items: center;
+        }
+
+        #settings h2 {
+            margin-bottom: 15px;
+        }
+
+        #settings label { 
+            display: block; 
+            margin-top: 10px; 
+            font-weight: bold; 
+            width: 90%; /* Pastikan label tidak terlalu sempit */
+            max-width: 350px;
+            text-align: left; /* Teks label rata kiri */
+            padding-left: 5px;
+        }
+        
+        #settings select, #settings button { 
+            padding: 10px; 
+            margin: 5px 0 10px 0; /* Margin atas dan bawah agar ada jarak */
+            border-radius: 4px; 
+            border: none; 
+            background-color: #495057; 
+            color: var(--text-light);
+            width: 90%; 
+            max-width: 350px; /* Lebar maksimal */
+        }
+        
+        #start-button {
+            background-color: var(--primary-accent); 
+            padding: 12px 25px; 
+            font-size: 18px;
+            margin-top: 15px; 
+            cursor: pointer; 
+            transition: background-color 0.3s, transform 0.2s;
+        }
+        #start-button:hover { background-color: #58359b; transform: scale(1.05); }
+
+
+        /* --- Game Container (Dipertahankan) --- */
+        #game-container {
+            display: flex; 
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* --- Papan Game (Board) (Dipertahankan) --- */
+        .board {
+            display: grid;
+            grid-template-columns: repeat(var(--board-size), var(--cell-size));
+            grid-template-rows: repeat(var(--board-size), var(--cell-size));
+            gap: 1px;
+            background-color: var(--current-player-color); 
+            border: 5px solid var(--current-player-color); 
+            border-radius: 5px;
+            padding: 1px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            max-width: 95vw; 
+            margin: 0 auto 20px; 
+        }
+
+        .cell {
+            width: var(--cell-size);
+            height: var(--cell-size);
+            background-color: #3f4657; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: calc(var(--cell-size) / 2); 
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.1s, transform 0.2s;
+        }
+
+        /* --- Kontrol dan Tombol (Dipertahankan) --- */
+        #controls {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap; 
+            gap: 10px;
+            justify-content: center;
+            width: 100%;
+            max-width: 450px; 
+        }
+        
+        #controls button {
+            padding: 12px; 
+            font-size: 16px;
+            cursor: pointer;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+            flex-grow: 1; 
+            min-width: 100px; 
+        }
+        
+        #back-to-settings {
+            background-color: #7c5885; 
+            margin-top: 15px;
+            padding: 12px 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+            width: 90%; 
+            max-width: 450px; 
+        }
+
+        /* Media Queries untuk Mobile */
+        @media (max-width: 450px) {
+            #controls {
+                flex-direction: column; 
+            }
+            #controls button {
+                 width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Tic-Tac-Toe Kustom</h1>
+    
+    <div id="settings">
+        <h2>Atur Permainan</h2>
+        
+        <label for="player-count">Jumlah Pemain:</label>
+        <select id="player-count">
+            <option value="2">2 Pemain (X, O)</option>
+            <option value="3">3 Pemain (X, O, T)</option>
+            <option value="4" selected>4 Pemain (X, O, T, Z)</option>
+        </select>
+
+        <label for="board-size-select">Ukuran Papan:</label>
+        <select id="board-size-select">
+            <option value="3">3x3</option>
+            <option value="6">6x6</option>
+            <option value="12" selected>12x12</option>
+        </select>
+
+        <label for="win-condition-select">Garis Menang (K-in-a-row):</label>
+        <select id="win-condition-select">
+            <option value="3">3</option>
+            <option value="4" selected>4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+        </select>
+        
+        <button id="start-button">Mulai Permainan</button>
+    </div>
+
+    <div id="game-container" style="display: none;">
+        <p id="game-info"></p>
+        <div id="status"></div> 
+        
+        <div id="game-board" class="board"></div>
+        
+        <div id="controls">
+            <button id="undo-button" disabled>⏪ Batal</button>
+            <button id="redo-button" disabled>⏩ Ulangi</button>
+            <button id="reset-button">Ulangi Permainan</button>
+        </div>
+
+        <button id="back-to-settings">🏠 Kembali ke Pengaturan</button>
+
+        <div id="leaderboard-container">
+            <h3>🏆 Leaderboard Kemenangan</h3>
+            <ul id="leaderboard-list"></ul>
+        </div>
+    </div>
+
+    <div id="turn-notification"></div>
+    
+    <script>
+        // --- Variabel Konfigurasi Global ---
+        const PLAYERS_MAP = { 2: ['X', 'O'], 3: ['X', 'O', 'T'], 4: ['X', 'O', 'T', 'Z'] };
+        const PLAYER_COLORS = { 'X': 'var(--player-x-color)', 'O': 'var(--player-o-color)', 'T': 'var(--player-t-color)', 'Z': 'var(--player-z-color)' };
+        const LEADERBOARD_KEY = 'ticTacToeLeaderboard';
+        
+        // Elemen Kontrol
+        const settingsDiv = document.getElementById('settings');
+        const gameContainerDiv = document.getElementById('game-container');
+        const startButton = document.getElementById('start-button');
+        const playerCountSelect = document.getElementById('player-count');
+        const boardSizeSelect = document.getElementById('board-size-select');
+        const winConditionSelect = document.getElementById('win-condition-select');
+        const backToSettingsButton = document.getElementById('back-to-settings');
+        const leaderboardList = document.getElementById('leaderboard-list');
+        const gameInfo = document.getElementById('game-info');
+        const statusDisplay = document.getElementById('status');
+        const boardElement = document.getElementById('game-board');
+        const undoButton = document.getElementById('undo-button');
+        const redoButton = document.getElementById('redo-button');
+        const resetButton = document.getElementById('reset-button');
+        const notification = document.getElementById('turn-notification');
+
+        // State Permainan Global
+        let BOARD_SIZE = 3;
+        let CURRENT_PLAYERS = PLAYERS_MAP[2];
+        let CURRENT_WIN_CONDITION = 3; 
+        let gameActive = true;
+        let currentPlayerIndex = 0;
+        let gameState = []; 
+        let history = []; 
+        let historyIndex = -1; 
+        
+        // --- Leaderboard & Utility Functions ---
+
+        function getLeaderboard() {
+            try {
+                const data = localStorage.getItem(LEADERBOARD_KEY);
+                return data ? JSON.parse(data) : { 'X': 0, 'O': 0, 'T': 0, 'Z': 0 };
+            } catch (e) {
+                return { 'X': 0, 'O': 0, 'T': 0, 'Z': 0 };
+            }
+        }
+
+        function saveLeaderboard(leaderboard) {
+            try {
+                localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(leaderboard));
+            } catch (e) { /* error handling */ }
+        }
+
+        function updateLeaderboardDisplay() {
+            const leaderboard = getLeaderboard();
+            leaderboardList.innerHTML = '';
+            const allPlayers = Array.from(new Set([...CURRENT_PLAYERS, ...Object.keys(leaderboard)]));
+            const sortedPlayers = allPlayers
+                .filter(p => leaderboard[p] > 0)
+                .sort((a, b) => leaderboard[b] - leaderboard[a]);
+
+            sortedPlayers.forEach(player => {
+                const li = document.createElement('li');
+                li.innerHTML = `<span class="leader-symbol" style="color: ${PLAYER_COLORS[player]}">${player}</span><span>${leaderboard[player]} Kemenangan</span>`;
+                leaderboardList.appendChild(li);
+            });
+            if (leaderboardList.children.length === 0) {
+                leaderboardList.innerHTML = '<li>Belum ada yang menang.</li>';
+            }
+        }
+        
+        function recordWin(winnerSymbol) {
+            const leaderboard = getLeaderboard();
+            leaderboard[winnerSymbol] = (leaderboard[winnerSymbol] || 0) + 1;
+            saveLeaderboard(leaderboard);
+            updateLeaderboardDisplay();
+        }
+
+        const getFlatState = () => gameState.flat(); 
+        
+        function saveState() {
+            if (historyIndex < history.length - 1) {
+                history.splice(historyIndex + 1);
+            }
+            history.push({
+                board: getFlatState(),
+                nextPlayerIndex: (currentPlayerIndex + 1) % CURRENT_PLAYERS.length 
+            });
+            historyIndex = history.length - 1;
+            updateButtons();
+        }
+
+        function renderBoardFromState(historyEntry) {
+            const flatState = historyEntry.board;
+            let k = 0;
+            const cells = document.querySelectorAll('.cell');
+            
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const player = flatState[k];
+                    gameState[r][c] = player;
+                    
+                    const cell = cells[k];
+                    cell.innerHTML = player;
+                    cell.className = 'cell'; 
+                    if (player) {
+                        cell.classList.add(player.toLowerCase());
+                    }
+                    cell.classList.remove('win'); 
+                    k++;
+                }
+            }
+            currentPlayerIndex = historyEntry.nextPlayerIndex;
+            currentPlayerIndex = (currentPlayerIndex - 1 + CURRENT_PLAYERS.length) % CURRENT_PLAYERS.length;
+            handlePlayerChange(false); 
+        }
+        
+        function undoMove() {
+            if (historyIndex > 0) {
+                historyIndex--;
+                renderBoardFromState(history[historyIndex]);
+                gameActive = true;
+                updateButtons();
+            }
+        }
+
+        function redoMove() {
+            if (historyIndex < history.length - 1) {
+                historyIndex++;
+                renderBoardFromState(history[historyIndex]);
+                gameActive = true;
+                updateButtons();
+            }
+        }
+
+        function updateButtons() {
+            undoButton.disabled = historyIndex <= 1; 
+            redoButton.disabled = historyIndex >= history.length - 1;
+        }
+
+        // --- Core Game Functions ---
+
+        function setupGame() {
+            const playerCount = parseInt(playerCountSelect.value);
+            BOARD_SIZE = parseInt(boardSizeSelect.value);
+            CURRENT_WIN_CONDITION = parseInt(winConditionSelect.value);
+
+            if (CURRENT_WIN_CONDITION > BOARD_SIZE) {
+                alert(`Garis Menang (${CURRENT_WIN_CONDITION}) tidak bisa lebih besar dari Ukuran Papan (${BOARD_SIZE}x${BOARD_SIZE}).`);
+                return;
+            }
+
+            CURRENT_PLAYERS = PLAYERS_MAP[playerCount];
+            settingsDiv.style.display = 'none';
+            gameContainerDiv.style.display = 'flex';
+            
+            gameInfo.textContent = `Papan ${BOARD_SIZE}x${BOARD_SIZE} | ${playerCount} Pemain | ${CURRENT_WIN_CONDITION} Garis Menang`;
+
+            handleRestartGame(true);
+            updateLeaderboardDisplay(); 
+        }
+
+        function createBoard() {
+            boardElement.innerHTML = '';
+            
+            const viewportWidth = window.innerWidth;
+            const maxBoardSize = Math.min(viewportWidth * 0.95, 600); 
+
+            const calculatedCellSize = Math.floor((maxBoardSize - (BOARD_SIZE + 1) * 1) / BOARD_SIZE);
+            
+            let finalCellSize = Math.min(calculatedCellSize, 100); 
+
+            if (BOARD_SIZE >= 10 && finalCellSize < 25) {
+                finalCellSize = 25; 
+            }
+            if (BOARD_SIZE === 3) finalCellSize = Math.min(finalCellSize, 120); 
+
+            boardElement.style.setProperty('--board-size', BOARD_SIZE);
+            boardElement.style.setProperty('--cell-size', `${finalCellSize}px`);
+
+            gameState = [];
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                gameState[r] = [];
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    gameState[r][c] = '';
+                    const cell = document.createElement('div');
+                    cell.classList.add('cell');
+                    cell.setAttribute('data-row', r);
+                    cell.setAttribute('data-col', c);
+                    cell.addEventListener('click', handleCellClick);
+                    boardElement.appendChild(cell);
+                }
+            }
+            
+            history = [];
+            historyIndex = -1;
+            history.push({ board: getFlatState(), nextPlayerIndex: 0 });
+            historyIndex = 0;
+            updateButtons();
+        }
+        
+        function handleCellClick(event) {
+            if (!gameActive) return;
+
+            const clickedCell = event.target;
+            const row = parseInt(clickedCell.getAttribute('data-row'));
+            const col = parseInt(clickedCell.getAttribute('data-col'));
+            const currentPlayer = CURRENT_PLAYERS[currentPlayerIndex];
+
+            if (gameState[row][col] !== '') return;
+
+            gameState[row][col] = currentPlayer;
+            clickedCell.innerHTML = currentPlayer;
+            clickedCell.classList.add(currentPlayer.toLowerCase());
+            
+            handleResultValidation(row, col, currentPlayer);
+        }
+
+        function checkWin(r, c, player) {
+             const WIN = CURRENT_WIN_CONDITION;
+             const directions = [[0, 1], [1, 0], [1, 1], [1, -1]];
+            
+             for (const [dr, dc] of directions) {
+                 let count = 1;
+                 let winningCells = [[r, c]];
+ 
+                 for (let i = 1; i < WIN; i++) {
+                     const nr = r + dr * i;
+                     const nc = c + dc * i;
+                     if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && gameState[nr][nc] === player) {
+                         count++;
+                         winningCells.push([nr, nc]);
+                     } else { break; }
+                 }
+                 
+                 for (let i = 1; i < WIN; i++) {
+                     const nr = r - dr * i;
+                     const nc = c - dc * i;
+                     if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && gameState[nr][nc] === player) {
+                         count++;
+                         winningCells.push([nr, nc]);
+                     } else { break; }
+                 }
+ 
+                 if (count >= WIN) { return winningCells; }
+             }
+             return null;
+        }
+
+        function handleResultValidation(lastRow, lastCol, player) {
+            const winnerLine = checkWin(lastRow, lastCol, player);
+            
+            if (winnerLine) {
+                recordWin(player); 
+                saveState();
+                statusDisplay.innerHTML = `Pemain ${player} Menang! 🎉`;
+                statusDisplay.style.color = PLAYER_COLORS[player];
+                boardElement.style.setProperty('--current-player-color', PLAYER_COLORS[player]);
+                gameActive = false;
+                
+                winnerLine.forEach(([r, c]) => {
+                    document.querySelector(`.cell[data-row="${r}"][data-col="${c}"]`).classList.add('win');
+                });
+                undoButton.disabled = true;
+                redoButton.disabled = true;
+                return;
+            }
+
+            let isDraw = gameState.every(row => row.every(cell => cell !== ''));
+            if (isDraw) {
+                saveState();
+                statusDisplay.innerHTML = `Permainan Seri! 🤝`;
+                statusDisplay.style.color = 'white';
+                boardElement.style.setProperty('--current-player-color', '#343a40');
+                gameActive = false;
+                return;
+            }
+
+            saveState();
+            currentPlayerIndex = (currentPlayerIndex + 1) % CURRENT_PLAYERS.length; 
+            handlePlayerChange(false);
+        }
+        
+        function handlePlayerChange(isRestart = false) {
+            const nextPlayer = CURRENT_PLAYERS[currentPlayerIndex];
+            const nextColor = PLAYER_COLORS[nextPlayer];
+
+            statusDisplay.innerHTML = `Giliran Pemain ${nextPlayer}`;
+            statusDisplay.style.color = nextColor;
+            boardElement.style.setProperty('--current-player-color', nextColor);
+            
+            if (!isRestart) { 
+                notification.innerHTML = `Giliran **Pemain ${nextPlayer}**`;
+                notification.style.color = nextColor;
+                notification.classList.add('active');
+                setTimeout(() => {
+                    notification.classList.remove('active');
+                }, 1000);
+            }
+        }
+
+        function handleRestartGame(isNewGame = false) {
+            gameActive = true;
+            currentPlayerIndex = 0; 
+            createBoard();
+            handlePlayerChange(true); 
+            updateLeaderboardDisplay();
+
+            if (!isNewGame) {
+                gameContainerDiv.style.display = 'flex';
+                settingsDiv.style.display = 'none';
+            }
+        }
+
+        function backToSettings() {
+            gameContainerDiv.style.display = 'none';
+            settingsDiv.style.display = 'flex';
+        }
+
+        // --- Event Listener ---
+        startButton.addEventListener('click', setupGame);
+        resetButton.addEventListener('click', () => handleRestartGame(false));
+        undoButton.addEventListener('click', undoMove);
+        redoButton.addEventListener('click', redoMove);
+        backToSettingsButton.addEventListener('click', backToSettings);
+        
+        window.addEventListener('resize', () => {
+             if (gameContainerDiv.style.display !== 'none') {
+                 handleRestartGame(false);
+             }
+        });
+        
+        document.addEventListener('DOMContentLoaded', () => {
+             gameContainerDiv.style.display = 'none';
+             settingsDiv.style.display = 'flex';
+             updateLeaderboardDisplay(); 
+        });
+    </script> 
+</body>
+</html>
